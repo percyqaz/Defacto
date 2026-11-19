@@ -1,3 +1,5 @@
+open System
+open System.Diagnostics
 open System.IO
 open Fantomas.Core
 open Ignore
@@ -84,6 +86,14 @@ let walk_tree_specific_file (target: string) : string option =
 
     if current_path = null then None else Some(Path.Combine(current_path, target))
 
+let walk_tree_specific_folder (target: string) : string option =
+    let mutable current_path = Path.GetFullPath(".")
+
+    while current_path <> null && not(Directory.Exists(Path.Combine(current_path, target))) do
+        current_path <- Path.GetDirectoryName(current_path)
+
+    if current_path = null then None else Some(current_path)
+
 let get_ignore_list () : Ignore =
     match walk_tree_specific_file(".fantomasignore") with
     | Some ignore_file ->
@@ -91,19 +101,56 @@ let get_ignore_list () : Ignore =
         Array.fold<string, Ignore> _.Add (Ignore()) lines
     | None -> Ignore()
 
-let get_files () : string array =
-    let cwd = Directory.GetCurrentDirectory()
+type FileMode =
+    | GitChanges
+    | Default
+
+let get_files (mode: FileMode) : string array =
+
+    // todo: does ignore list even work if not done from root directory ?
     let ignore = get_ignore_list()
+    let cwd = Directory.GetCurrentDirectory()
 
-    Directory.GetFiles(cwd, "*.fs", SearchOption.AllDirectories)
-    |> Array.filter(fun path ->
-        let relative = Path.GetRelativePath(cwd, path).Replace("\\", "/")
+    let git_files () =
 
-        not(ignore.IsIgnored(relative))
-    )
+        match walk_tree_specific_folder(".git") with
+        | None -> [||]
+        | Some path_to_repo ->
 
-let check_files () : Result<unit, unit> =
-    let files = get_files()
+            let start_info =
+                ProcessStartInfo(
+                    "git",
+                    "status --ignore-submodules --no-renames --porcelain",
+                    RedirectStandardOutput = true,
+                    WorkingDirectory = path_to_repo
+                )
+
+            let proc = Process.Start(start_info)
+            let output = proc.StandardOutput.ReadToEnd()
+            proc.WaitForExit()
+
+            output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            |> Array.map _.Trim('\r').Substring(3).Trim()
+            |> Array.map(fun p -> Path.Combine(path_to_repo, p))
+            |> Array.filter(fun path ->
+                let relative = Path.GetRelativePath(cwd, path).Replace("\\", "/")
+                not(ignore.IsIgnored(relative))
+            )
+
+
+    let get_all_files () =
+        Directory.GetFiles(cwd, "*.fs", SearchOption.AllDirectories)
+        |> Array.filter(fun path ->
+            let relative = Path.GetRelativePath(cwd, path).Replace("\\", "/")
+            not(ignore.IsIgnored(relative))
+        )
+
+    match mode with
+    | Default -> get_all_files()
+    | GitChanges -> git_files()
+
+let check_files (mode: FileMode) : Result<unit, unit> =
+    let files = get_files(mode)
 
     let check_results =
         files |> Array.map(check_file) |> Async.Parallel |> Async.RunSynchronously
@@ -122,8 +169,8 @@ let check_files () : Result<unit, unit> =
 
     if any_warnings then Error() else Ok()
 
-let format_files () : Result<unit, unit> =
-    let files = get_files()
+let format_files (mode: FileMode) : Result<unit, unit> =
+    let files = get_files(mode)
 
     let format_results =
         files |> Array.map(format_file) |> Async.Parallel |> Async.RunSynchronously
@@ -165,18 +212,21 @@ let write_config () : unit =
 let main (argv: string array) : int =
     let arg = if argv.Length > 0 then argv.[0] else ""
 
+    let file_mode =
+        if argv.Length > 1 && argv.[1] = "--git" then GitChanges else Default
+
     match arg with
     | "check" ->
-        match check_files() with
+        match check_files(file_mode) with
         | Ok() -> 0
         | Error() -> 1
     | "format" ->
-        match format_files() with
+        match format_files(file_mode) with
         | Ok() -> 0
         | Error() -> 1
     | "init" ->
         write_config()
         0
     | _ ->
-        printfn "usage: defacto [check | format | init]"
+        printfn "usage: defacto <check [--git] | format [--git] | init>"
         0
