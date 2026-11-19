@@ -132,6 +132,7 @@ let get_files (mode: FileMode) : string array =
             output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
             |> Array.map _.Trim('\r').Substring(3).Trim()
             |> Array.map(fun p -> Path.Combine(path_to_repo, p))
+            |> Array.filter(fun path -> Path.GetExtension(path).ToLower() = ".fs")
             |> Array.filter(fun path ->
                 let relative = Path.GetRelativePath(cwd, path).Replace("\\", "/")
                 not(ignore.IsIgnored(relative))
