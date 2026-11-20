@@ -42,6 +42,7 @@ let check_file (file: string) : Async<Result<Message list, string * string>> =
         messages.AddRange(SyntaxTreeChecks.find_warnings(fst ast_array.[0]) |> Seq.map _.ToMessage(file))
         messages.AddRange(RegexChecks.find_matches(file, source_text))
         messages.AddRange(BannedSymbolChecks.find_matches(file, source_text))
+        messages.AddRange(StructureChecks.find_issues(file, source_text))
 
         return messages |> Seq.sortBy _.Location |> List.ofSeq
     }

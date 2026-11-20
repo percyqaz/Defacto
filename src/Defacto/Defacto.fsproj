@@ -19,6 +19,7 @@
     <Compile Include="Checks\SyntaxTreeChecks.fs" />
     <Compile Include="Checks\RegexChecks.fs" />
     <Compile Include="Checks\BannedSymbolChecks.fs" />
+    <Compile Include="Checks\StructureChecks.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
   <ItemGroup>

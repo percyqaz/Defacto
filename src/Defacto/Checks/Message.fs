@@ -7,6 +7,7 @@ type MessageId =
     | DF0004
     | DF0005
     | DF0006
+    | DF0007
 
     member this.Message: string =
         match this with
@@ -16,6 +17,7 @@ type MessageId =
         | DF0004 -> "Banned symbol (likely to cause mistakes or confusion)"
         | DF0005 -> "Member names should be PascalCase"
         | DF0006 -> "Non-static methods should be prefixed with 'this.'"
+        | DF0007 -> "File names should match type/module contents"
 
 type Message =
     {
