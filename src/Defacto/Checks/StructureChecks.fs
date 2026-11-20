@@ -27,7 +27,7 @@ module StructureChecks =
                 if name = file_name || name + "s" = file_name || name + "es" = file_name then
                     name_match <- true
 
-        let comma = ","
+        let comma = ", "
 
         seq {
             if not name_match then

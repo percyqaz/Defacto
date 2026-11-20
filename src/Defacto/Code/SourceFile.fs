@@ -1,5 +1,6 @@
 namespace Defacto.Code
 
+open System
 open System.Text
 
 type DefinitionType =
@@ -79,6 +80,20 @@ type SourceFile =
             start_of_definition <- line_n
             d_type <- Other
 
+        let extract_definition_name (name: string) =
+            let mutable name = name.Split("=", StringSplitOptions.TrimEntries).[0]
+
+            if name.Contains("(") then
+                name <- name.Substring(0, name.IndexOf('('))
+
+            name <-
+                name.Split()
+                |> Array.except([ "rec"; "public"; "private"; "internal"; "protected"; "static"; "abstract" ])
+                |> Array.tryHead
+                |> Option.defaultValue name
+
+            name
+
         while line_n < lines.Length do
             let line = lines.[line_n].TrimEnd()
 
@@ -94,10 +109,13 @@ type SourceFile =
                     if line_content.StartsWith("[<") then
                         current_indent <- indent
                     elif line_content.StartsWith("module ") then
-                        d_type <- Module(line_content.Substring("module ".Length).TrimEnd('=').Trim())
+                        d_type <- Module(extract_definition_name(line_content.Substring("module ".Length)))
                         current_indent <- indent + 1
                     elif line_content.StartsWith("type ") then
-                        d_type <- Type(line_content.Substring("type ".Length).TrimEnd('=').Trim())
+                        d_type <- Type(extract_definition_name(line_content.Substring("type ".Length)))
+                        current_indent <- indent + 1
+                    elif line_content.StartsWith("and ") then
+                        d_type <- Type(extract_definition_name(line_content.Substring("and ".Length)))
                         current_indent <- indent + 1
                     else
                         current_indent <- indent + 1
@@ -105,10 +123,13 @@ type SourceFile =
                 elif indent = current_indent && d_type = Other then
 
                     if line_content.StartsWith("module ") then
-                        d_type <- Module(line_content.Substring("module ".Length).TrimEnd('=').Trim())
+                        d_type <- Module(extract_definition_name(line_content.Substring("module ".Length)))
                         current_indent <- indent + 1
                     elif line_content.StartsWith("type ") then
-                        d_type <- Type(line_content.Substring("type ".Length).TrimEnd('=').Trim())
+                        d_type <- Type(extract_definition_name(line_content.Substring("type ".Length)))
+                        current_indent <- indent + 1
+                    elif line_content.StartsWith("and ") then
+                        d_type <- Type(extract_definition_name(line_content.Substring("and ".Length)))
                         current_indent <- indent + 1
 
             line_n <- line_n + 1

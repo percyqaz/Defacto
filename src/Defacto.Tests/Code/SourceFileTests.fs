@@ -16,14 +16,12 @@ open Newtonsoft.Json
 open Percyqaz.Common
 open Prelude
 
-module Example =
-
+type internal Example(a: int, b: int) =
     let definition_1 = 1
-    
     let definition_2 = 2
 
 [<AutoOpen>]
-module ExampleTwo =
+module rec ExampleTwo =
     
     let definition_a = "a"
     let definition_b = "b"
@@ -45,8 +43,8 @@ let loose_code(input: string option): Output =
         Assert.That(6 = parse.Open.Length)
 
         Assert.That(3 = parse.Definitions.Length)
-        Assert.That(Module "Example" = parse.Definitions.[0].Type)
-        Assert.That(Module "ExampleTwo" = parse.Definitions.[1].Type)
+        Assert.That(parse.Definitions.[0].Type, Is.EqualTo(Type "Example"))
+        Assert.That(parse.Definitions.[1].Type, Is.EqualTo(Module "ExampleTwo"))
         Assert.That((Other = parse.Definitions.[2].Type))
         Assert.That(normalise(parse.ToString()), Is.EqualTo(normalise(file_text)))
         printfn "%O" parse
