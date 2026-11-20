@@ -83,8 +83,11 @@ type SourceFile =
         let extract_definition_name (name: string) =
             let mutable name = name.Split("=", StringSplitOptions.TrimEntries).[0]
 
-            if name.Contains("(") then
+            if name.Contains('(') then
                 name <- name.Substring(0, name.IndexOf('('))
+
+            if name.Contains('<') then
+                name <- name.Substring(0, name.IndexOf('<'))
 
             name <-
                 name.Split()
