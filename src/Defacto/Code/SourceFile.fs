@@ -1,25 +1,21 @@
 namespace Defacto.Code
 
-type ModuleDefinition = { Name: string; Lines: string array }
+type DefinitionType =
+    | Module of string
+    | Type of string
+    | Other
 
-type TypeDefinition = { Name: string; Lines: string array }
-
-type OtherDefinition = { Lines: string array }
-
-type SourceDefinition =
-    | Module of ModuleDefinition
-    | Type of TypeDefinition
-    | Other of OtherDefinition
+type Definition = { Lines: string array; Type: DefinitionType }
 
 type SourceFile =
     {
         NamespaceOrModule: string option
         Open: string array
-        Definitions: SourceDefinition array
+        Definitions: Definition array
     }
 
     static member Parse(text: string) : SourceFile =
-        let lines = text.Split('\n')
+        let lines = text.Replace("\r", "").Split('\n')
 
         let mutable line_n = 0
 
@@ -34,19 +30,21 @@ type SourceFile =
         detect_namespace_or_module()
 
         let opens = ResizeArray<string>()
-        let definitions = ResizeArray<SourceDefinition>()
+        let definitions = ResizeArray<Definition>()
 
-        let mutable current_indent = 0
+        let mutable current_indent = 32767
         let mutable start_of_definition = -1
+        let mutable d_type = Other
 
         let finish_definition () =
             if start_of_definition > 0 then
                 let d_lines =
                     Array.skip start_of_definition lines |> Array.take(line_n - start_of_definition)
 
-                definitions.Add(Other { Lines = d_lines })
+                definitions.Add({ Lines = d_lines; Type = d_type })
 
             start_of_definition <- line_n
+            d_type <- Other
 
         while line_n < lines.Length do
             let line = lines.[line_n].TrimEnd()
@@ -55,11 +53,33 @@ type SourceFile =
                 opens.Add(line.Substring("open ".Length).Trim())
             elif line <> "" then
                 let line_content = line.TrimStart()
-                let indent = line_content.Length - line.Length
+                let indent = line.Length - line_content.Length
 
-                if indent <= current_indent then
+                if indent < current_indent then
                     finish_definition()
 
+                    if line_content.StartsWith("[<") then
+                        current_indent <- indent
+                    elif line_content.StartsWith("module ") then
+                        d_type <- Module(line_content.Substring("module ".Length).TrimEnd('=').Trim())
+                        current_indent <- indent + 1
+                    elif line_content.StartsWith("type ") then
+                        d_type <- Type(line_content.Substring("type ".Length).TrimEnd('=').Trim())
+                        current_indent <- indent + 1
+                    else
+                        current_indent <- indent + 1
+
+                elif indent = current_indent && d_type = Other then
+
+                    if line_content.StartsWith("module ") then
+                        d_type <- Module(line_content.Substring("module ".Length).TrimEnd('=').Trim())
+                        current_indent <- indent + 1
+                    elif line_content.StartsWith("type ") then
+                        d_type <- Type(line_content.Substring("type ".Length).TrimEnd('=').Trim())
+                        current_indent <- indent + 1
+
             line_n <- line_n + 1
+
+        finish_definition()
 
         { NamespaceOrModule = namespace_or_module; Open = opens.ToArray(); Definitions = definitions.ToArray() }
