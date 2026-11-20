@@ -130,6 +130,7 @@ let get_files (mode: FileMode) : string array =
             proc.WaitForExit()
 
             output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            |> Array.filter(fun s -> s.Length > 3 && s.[0] <> 'D' && s.[1] <> 'D') // filter out deleted
             |> Array.map _.Trim('\r').Substring(3).Trim()
             |> Array.map(fun p -> Path.Combine(path_to_repo, p))
             |> Array.filter(fun path -> Path.GetExtension(path).ToLower() = ".fs")
