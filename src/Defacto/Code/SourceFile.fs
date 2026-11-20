@@ -1,11 +1,21 @@
 namespace Defacto.Code
 
+open System.Text
+
 type DefinitionType =
     | Module of string
     | Type of string
     | Other
 
-type Definition = { Lines: string array; Type: DefinitionType }
+type Definition =
+    { Lines: string array; Type: DefinitionType }
+    override this.ToString() : string =
+        let sb = StringBuilder()
+        sb.AppendLine(sprintf "---- %A ----" this.Type) |> ignore
+        for line in this.Lines do
+            sb.AppendLine(line) |> ignore
+        sb.AppendLine("----") |> ignore
+        sb.ToString()
 
 type SourceFile =
     {
@@ -13,6 +23,23 @@ type SourceFile =
         Open: string array
         Definitions: Definition array
     }
+    
+    override this.ToString() : string =
+        let sb = StringBuilder()
+        match this.NamespaceOrModule with
+        | Some line -> sb.AppendLine(line).AppendLine("") |> ignore
+        | None -> ()
+        
+        if this.Open.Length > 0 then
+            for line in this.Open do
+                sb.AppendLine(line) |> ignore
+            sb.AppendLine("") |> ignore
+            
+        for d in this.Definitions do
+            sb.Append(d.ToString()) |> ignore
+        
+        sb.ToString()
+        
 
     static member Parse(text: string) : SourceFile =
         let lines = text.Replace("\r", "").Split('\n')

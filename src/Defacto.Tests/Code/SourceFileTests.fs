@@ -42,5 +42,4 @@ let loose_code(input: string option): Output =
         Assert.That(Some "namespace Prelude.Common" = parse.NamespaceOrModule)
         Assert.That(6 = parse.Open.Length)
 
-        for d in parse.Definitions do
-            printfn "%A" d
+        printfn "%O" parse
