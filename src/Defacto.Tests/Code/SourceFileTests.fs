@@ -13,7 +13,6 @@ open System
 open System.Collections.Concurrent
 open System.Collections.Generic
 open Newtonsoft.Json
-
 open Percyqaz.Common
 open Prelude
 
@@ -37,9 +36,17 @@ let loose_code(input: string option): Output =
 
     [<Test>]
     let Parse_Test () =
-        let parse = SourceFile.Parse(file_text.TrimStart())
+
+        let normalise (text: string) = text.Trim().Replace("\r", "")
+
+        let parse = SourceFile.Parse(normalise(file_text))
 
         Assert.That(Some "namespace Prelude.Common" = parse.NamespaceOrModule)
         Assert.That(6 = parse.Open.Length)
 
+        Assert.That(3 = parse.Definitions.Length)
+        Assert.That(Module "Example" = parse.Definitions.[0].Type)
+        Assert.That(Module "ExampleTwo" = parse.Definitions.[1].Type)
+        Assert.That((Other = parse.Definitions.[2].Type))
+        Assert.That(normalise(parse.ToString()), Is.EqualTo(normalise(file_text)))
         printfn "%O" parse
