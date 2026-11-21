@@ -1,10 +1,11 @@
 open System
 open System.Diagnostics
 open System.IO
-open Defacto.Code
+open Microsoft.Build.Construction
 open Fantomas.Core
 open Ignore
 open Defacto
+open Defacto.Code
 
 let check_file (file: string) : Async<Result<Message list, string * string>> =
     async {
@@ -198,14 +199,47 @@ let write_config () : unit =
             File.WriteAllLines(fantomasignore_path, [| "**/bin"; "**/obj" |])
 
 let file_structure (path: string, args: string array) : Result<unit, unit> =
+    let get_ctx () =
+        if File.Exists(path) && Path.GetExtension(path).ToLower() = ".fs" then
 
-    if File.Exists(path) && Path.GetExtension(path).ToLower() = ".fs" then
-        let source_file = File.ReadAllText(path) |> SourceFile.Parse
+            let mutable current_path = Path.GetDirectoryName(Path.GetFullPath(path))
+            let mutable fsproj_path = None
+
+            while current_path <> null && fsproj_path = None do
+                let fsproj_candidates = Directory.GetFiles(current_path, "*.fsproj")
+
+                if fsproj_candidates.Length > 0 then
+                    fsproj_path <- Some fsproj_candidates.[0]
+
+                current_path <- Path.GetDirectoryName(current_path)
+
+            match fsproj_path with
+            | None ->
+                printfn "Can't detect containing .fsproj"
+                Error()
+            | Some fsproj_path ->
+
+            let fsproj = ProjectRootElement.Open(fsproj_path)
+
+            let relative_path =
+                Path.GetRelativePath(Path.GetDirectoryName(fsproj_path), path).Replace('\\', '/')
+
+            match fsproj.Items |> Seq.tryFind(fun element -> element.Include = relative_path) with
+            | None ->
+                printfn "Can't find '%s' within '%s'" relative_path fsproj_path
+                Error()
+            | Some item ->
+                let source_file = File.ReadAllText(path) |> SourceFile.Parse
+                Ok(fsproj, item, source_file)
+        else
+            printfn "File doesn't exist or isn't F#"
+            Error()
+
+    match get_ctx() with
+    | Error() -> Error()
+    | Ok(fsproj, item, source_file) ->
         printfn "%s" (source_file.Definitions |> Seq.map _.NameAndType |> String.concat "\n")
         Ok()
-    else
-        printfn "File doesn't exist or isn't F#"
-        Error()
 
 [<EntryPoint>]
 let main (argv: string array) : int =
