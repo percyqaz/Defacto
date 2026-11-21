@@ -3,3 +3,4 @@
 .idea
 *.user
 .editorconfig
+!src/Defacto/Config/.editorconfig
