@@ -28,6 +28,12 @@ type Definition =
         | Type name -> name
         | Other -> this.Lines.[0]
 
+    member this.NameAndType =
+        match this.Type with
+        | Module name -> $"module {name}"
+        | Type name -> $"type {name}"
+        | Other -> this.Lines.[0]
+
 type SourceFile =
     {
         NamespaceOrModule: string option

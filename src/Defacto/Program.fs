@@ -1,6 +1,7 @@
 open System
 open System.Diagnostics
 open System.IO
+open Defacto.Code
 open Fantomas.Core
 open Ignore
 open Defacto
@@ -80,18 +81,18 @@ let walk_tree_specific_folder (target: string) : string option =
 
     if current_path = null then None else Some(current_path)
 
-let get_ignore_list () : Ignore =
-    match walk_tree_specific_file(".fantomasignore") with
-    | Some ignore_file ->
-        let lines = File.ReadAllLines(ignore_file)
-        Array.fold<string, Ignore> _.Add (Ignore()) lines
-    | None -> Ignore()
-
 type FileMode =
     | GitChanges
     | Default
 
 let get_files (mode: FileMode) : string array =
+
+    let get_ignore_list () : Ignore =
+        match walk_tree_specific_file(".fantomasignore") with
+        | Some ignore_file ->
+            let lines = File.ReadAllLines(ignore_file)
+            Array.fold<string, Ignore> _.Add (Ignore()) lines
+        | None -> Ignore()
 
     // todo: does ignore list even work if not done from root directory ?
     let ignore = get_ignore_list()
@@ -196,6 +197,16 @@ let write_config () : unit =
         if not(File.Exists(fantomasignore_path)) then
             File.WriteAllLines(fantomasignore_path, [| "**/bin"; "**/obj" |])
 
+let file_structure (path: string, args: string array) : Result<unit, unit> =
+
+    if File.Exists(path) && Path.GetExtension(path).ToLower() = ".fs" then
+        let source_file = File.ReadAllText(path) |> SourceFile.Parse
+        printfn "%s" (source_file.Definitions |> Seq.map _.NameAndType |> String.concat "\n")
+        Ok()
+    else
+        printfn "File doesn't exist or isn't F#"
+        Error()
+
 [<EntryPoint>]
 let main (argv: string array) : int =
     let arg = if argv.Length > 0 then argv.[0] else ""
@@ -215,6 +226,10 @@ let main (argv: string array) : int =
     | "init" ->
         write_config()
         0
+    | "file" when argv.Length > 1 ->
+        match file_structure(argv.[1], Array.skip 2 argv) with
+        | Ok() -> 0
+        | Error() -> 1
     | _ ->
-        printfn "usage: defacto <check [--git] | format [--git] | init>"
+        printfn "usage: defacto <init | check [--git] | format [--git] | file <path> [-x [Name]]>"
         0
