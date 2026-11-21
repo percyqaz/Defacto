@@ -22,6 +22,12 @@ type Definition =
 
         sb.ToString()
 
+    member this.Name =
+        match this.Type with
+        | Module name -> name
+        | Type name -> name
+        | Other -> this.Lines.[0]
+
 type SourceFile =
     {
         NamespaceOrModule: string option
@@ -47,6 +53,9 @@ type SourceFile =
 
         sb.ToString()
 
+    member this.Extract(names: Set<string>) : SourceFile * SourceFile =
+        { this with Definitions = this.Definitions |> Array.filter(fun d -> not(names.Contains(d.Name))) },
+        { this with Definitions = this.Definitions |> Array.filter(fun d -> names.Contains(d.Name)) }
 
     static member Parse(text: string) : SourceFile =
         let lines = text.Replace("\r", "").Split('\n')

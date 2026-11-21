@@ -48,3 +48,28 @@ let loose_code(input: string option): Output =
         Assert.That((Other = parse.Definitions.[2].Type))
         Assert.That(normalise(parse.ToString()), Is.EqualTo(normalise(file_text)))
         printfn "%O" parse
+
+    [<Test>]
+    let Extract_Test () =
+
+        let normalise (text: string) = text.Trim().Replace("\r", "")
+
+        let parse = SourceFile.Parse(normalise(file_text))
+
+        let remaining, extracted = parse.Extract(Set.ofSeq [ "Example" ])
+
+        Assert.That(Some "namespace Prelude.Common" = remaining.NamespaceOrModule)
+        Assert.That(6 = remaining.Open.Length)
+
+        Assert.That(Some "namespace Prelude.Common" = extracted.NamespaceOrModule)
+        Assert.That(6 = extracted.Open.Length)
+
+        Assert.That(1 = extracted.Definitions.Length)
+        Assert.That(extracted.Definitions.[0].Type, Is.EqualTo(Type "Example"))
+
+        Assert.That(2 = remaining.Definitions.Length)
+        Assert.That(remaining.Definitions.[0].Type, Is.EqualTo(Module "ExampleTwo"))
+        Assert.That((Other = remaining.Definitions.[1].Type))
+
+        printfn "%O" remaining
+        printfn "%O" extracted
