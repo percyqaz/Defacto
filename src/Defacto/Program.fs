@@ -5,21 +5,6 @@ open Fantomas.Core
 open Ignore
 open Defacto
 
-let config: FormatConfig =
-    { FormatConfig.Default with
-        SpaceBeforeUppercaseInvocation = false
-        SpaceBeforeLowercaseInvocation = false
-        MaxIfThenElseShortWidth = 120
-        MaxInfixOperatorExpression = 120
-        KeepMaxNumberOfBlankLines = 3
-        MultilineBracketStyle = Aligned
-        NewlineBetweenTypeDefinitionAndMembers = true
-        MultiLineLambdaClosingNewline = true
-        ExperimentalKeepIndentInBranch = true
-        MaxRecordNumberOfItems = 3
-        RecordMultilineFormatter = NumberOfItems
-    }
-
 let check_file (file: string) : Async<Result<Message list, string * string>> =
     async {
         let messages = ResizeArray<Message>()
@@ -27,7 +12,7 @@ let check_file (file: string) : Async<Result<Message list, string * string>> =
         let! source_text = Async.AwaitTask(File.ReadAllTextAsync(file))
         let! source_text_fixed = SyntaxTreeFormatting.find_and_apply_fixes(source_text)
         let! ast_array = CodeFormatter.ParseOakAsync(false, source_text_fixed)
-        let! formatted = CodeFormatter.FormatOakAsync(fst ast_array.[0], config)
+        let! formatted = CodeFormatter.FormatOakAsync(fst ast_array.[0], Config.FantomasConfig)
 
         if source_text <> formatted then
             messages.Add(
@@ -59,7 +44,7 @@ let format_file (file: string) : Async<string * Result<bool, string>> =
         async {
             let! source_text_fixed = SyntaxTreeFormatting.find_and_apply_fixes(source_text)
             let! ast_array = CodeFormatter.ParseOakAsync(false, source_text_fixed)
-            return! CodeFormatter.FormatOakAsync(fst ast_array.[0], config)
+            return! CodeFormatter.FormatOakAsync(fst ast_array.[0], Config.FantomasConfig)
         }
 
     async {
