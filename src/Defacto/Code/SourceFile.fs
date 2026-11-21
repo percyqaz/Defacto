@@ -124,7 +124,7 @@ type SourceFile =
                 if indent < current_indent then
                     finish_definition()
 
-                    if line_content.StartsWith("[<") then
+                    if line_content.StartsWith("[<") || line_content.StartsWith("//") then
                         current_indent <- indent
                     elif line_content.StartsWith("module ") then
                         d_type <- Module(extract_definition_name(line_content.Substring("module ".Length)))

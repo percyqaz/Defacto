@@ -20,6 +20,7 @@ type internal Example<'T>(a: int, b: int) =
     let definition_1 = 1
     let definition_2 = 2
 
+// this is a comment
 [<AutoOpen>]
 module rec ExampleTwo =
     
