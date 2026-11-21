@@ -15,7 +15,6 @@
     <Compile Include="Config\Config.fs" />
     <Compile Include="Code\SourceFile.fs" />
     <Compile Include="Formatting\SyntaxTreeFormatting.fs" />
-    <Compile Include="Checks\MessageId.fs" />
     <Compile Include="Checks\Message.fs" />
     <Compile Include="Checks\SyntaxTreeChecks.fs" />
     <Compile Include="Checks\RegexChecks.fs" />
