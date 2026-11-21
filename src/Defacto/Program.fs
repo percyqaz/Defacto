@@ -202,7 +202,7 @@ let file_structure (path: string, args: string array) : Result<unit, unit> =
     let get_ctx () =
         if File.Exists(path) && Path.GetExtension(path).ToLower() = ".fs" then
 
-            let mutable current_path = Path.GetDirectoryName(Path.GetFullPath(path))
+            let mutable current_path = Path.GetDirectoryName(path)
             let mutable fsproj_path = None
 
             while current_path <> null && fsproj_path = None do
@@ -222,7 +222,7 @@ let file_structure (path: string, args: string array) : Result<unit, unit> =
             let fsproj = ProjectRootElement.Open(fsproj_path)
 
             let relative_path =
-                Path.GetRelativePath(Path.GetDirectoryName(fsproj_path), path).Replace('\\', '/')
+                Path.GetRelativePath(Path.GetDirectoryName(fsproj_path), path).Replace('/', '\\')
 
             match fsproj.Items |> Seq.tryFind(fun element -> element.Include = relative_path) with
             | None ->
@@ -238,6 +238,21 @@ let file_structure (path: string, args: string array) : Result<unit, unit> =
     match get_ctx() with
     | Error() -> Error()
     | Ok(fsproj, item, source_file) ->
+
+        if args.Length > 1 && args.[0] = "-x" then
+            let name = args.[1]
+
+            let new_include_path =
+                Path.Combine(Path.GetDirectoryName(item.Include), name + ".fs").Replace('/', '\\')
+
+            let original, extracted = source_file.Extract(Set.ofSeq(Seq.skip 1 args))
+
+            File.WriteAllText(path, original.ToString())
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(path), name + ".fs"), extracted.ToString())
+
+            item.Parent.InsertBeforeChild(fsproj.CreateItemElement("Compile", new_include_path), item)
+            fsproj.Save()
+
         printfn "%s" (source_file.Definitions |> Seq.map _.NameAndType |> String.concat "\n")
         Ok()
 
@@ -261,7 +276,7 @@ let main (argv: string array) : int =
         write_config()
         0
     | "file" when argv.Length > 1 ->
-        match file_structure(argv.[1], Array.skip 2 argv) with
+        match file_structure(Path.GetFullPath(argv.[1]), Array.skip 2 argv) with
         | Ok() -> 0
         | Error() -> 1
     | _ ->

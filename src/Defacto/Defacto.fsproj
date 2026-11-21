@@ -15,6 +15,7 @@
     <Compile Include="Config\Config.fs" />
     <Compile Include="Code\SourceFile.fs" />
     <Compile Include="Formatting\SyntaxTreeFormatting.fs" />
+    <Compile Include="Checks\MessageId.fs" />
     <Compile Include="Checks\Message.fs" />
     <Compile Include="Checks\SyntaxTreeChecks.fs" />
     <Compile Include="Checks\RegexChecks.fs" />
@@ -25,6 +26,6 @@
   <ItemGroup>
     <PackageReference Include="Fantomas.Core" Version="7.0.5" />
     <PackageReference Include="Ignore" Version="0.2.1" />
-    <PackageReference Include="Microsoft.Build" Version="18.9.6" />
+    <PackageReference Include="Microsoft.Build" Version="18.6.3" />
   </ItemGroup>
 </Project>
