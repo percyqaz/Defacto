@@ -36,6 +36,6 @@ module StructureChecks =
                         Id = DF0007
                         FilePath = file_path
                         Location = None
-                        Message = $"Found: {String.concat comma names_found}. None of these match the name of the file"
+                        Message = $"File name mismatch: {String.concat comma names_found}."
                     }
         }
