@@ -98,17 +98,18 @@ type SourceFile =
         let extract_definition_name (name: string) =
             let mutable name = name.Split("=", StringSplitOptions.TrimEntries).[0]
 
+            name <-
+                name.Split()
+                |> Array.except([ "rec"; "public"; "private"; "internal"; "protected"; "static"; "abstract" ])
+                |> Array.filter(fun maybe_attr -> not(maybe_attr.StartsWith("[<")))
+                |> Array.tryHead
+                |> Option.defaultValue name
+
             if name.Contains('(') then
                 name <- name.Substring(0, name.IndexOf('('))
 
             if name.Contains('<') then
                 name <- name.Substring(0, name.IndexOf('<'))
-
-            name <-
-                name.Split()
-                |> Array.except([ "rec"; "public"; "private"; "internal"; "protected"; "static"; "abstract" ])
-                |> Array.tryHead
-                |> Option.defaultValue name
 
             name
 

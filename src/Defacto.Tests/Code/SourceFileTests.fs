@@ -16,7 +16,7 @@ open Newtonsoft.Json
 open Percyqaz.Common
 open Prelude
 
-type internal Example<'T>(a: int, b: int) =
+type [<Struct>] internal Example<'T>(a: int, b: int) =
     let definition_1 = 1
     let definition_2 = 2
 
